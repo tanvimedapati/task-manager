@@ -193,6 +193,11 @@ is recorded as a justified deviation from constitution Principle IV, approved by
   was one approval of the whole spec, not of each item.
 - **Instructed while resolving analysis findings**: list statuses 405 and 413; add `cargo check`
   to the Phase 2, 4 and 5 checks; add a final review and completion report to T033.
+- **`HEAD` requests (2026-12-29, approved after the code review of retrieval)**: `HEAD` is accepted
+  wherever `GET` is accepted, with the same status and headers and no response body, including for
+  errors. This is an exception to FR-014: a `HEAD` error response carries no error structure or
+  message. `GET` errors are unaffected. See the
+  [HTTP contract](./contracts/http-api.md#head). This records behaviour that already exists.
 
 ### 2. Introduced in the plan, later explicitly confirmed (2026-12-29)
 
