@@ -3,7 +3,9 @@
 **Date**: 2026-12-29
 **Branch**: `feature/001-task-management-api`
 **Result**: all five operations are implemented, and the checks and restart verification below
-passed. The limitations and review items at the end still apply.
+passed, as did the follow-up Rust 1.94 and dependency audit checks. The audit reported no known
+vulnerabilities and one unmaintained-dependency warning (`chrono`). The limitations and review
+items at the end still apply.
 
 ## Implemented
 
@@ -38,6 +40,59 @@ Toolchain: rustc and cargo 1.101.0.
 | `cargo test` | 76 passed, 0 failed, none ignored |
 
 The 76 tests are 29 library, 3 program, 41 API and 3 persistence tests.
+
+## Follow-up verification
+
+Run on 2026-12-29 against commit `0528592`, after the checks above. No source file, `Cargo.toml`
+or `Cargo.lock` was changed.
+
+### Rust 1.94 compatibility
+
+`Cargo.toml` declares `rust-version = "1.94"`. Verified on x86_64 Linux
+(`x86_64-unknown-linux-gnu`) with a toolchain installed in its own temporary rustup home, using a
+separate build directory. The default toolchain was not changed.
+
+- `rustc 1.94.0 (4a4ef493e 2026-03-02)`
+- `cargo 1.94.0 (85eff7c80 2026-01-15)`
+
+| Command | Result |
+|---------|--------|
+| `cargo check --locked` | passed |
+| `cargo build --locked` | passed |
+| `cargo test --locked` | 76 passed, 0 failed |
+
+### Dependency security audit
+
+`cargo-audit` 0.23.0, installed in a temporary directory, checked the 187 entries in `Cargo.lock`
+against 1,701 RustSec advisories (database commit `a55cc7fef`). It exited with status 0.
+
+| Category | Count |
+|----------|-------|
+| Known vulnerabilities | 0 |
+| Unsound, notice or yanked warnings | 0 |
+| Unmaintained-dependency warnings | 1 |
+
+The warning:
+
+| Field | Detail |
+|-------|--------|
+| Advisory | [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543), dated 2026-09-14 |
+| Crate | `chrono` 0.4.46 |
+| Dependency type | Direct; no other package in the project depends on it |
+| Severity | None assigned: informational, no CVSS score |
+| Fixed version | None; all versions are listed |
+| Suggested replacements | `jiff`, `time` |
+
+This is **not a known vulnerability**. It says the crate is no longer maintained, so future
+defects, including security defects, may not be fixed.
+
+**Decision (maintainer):** keep `chrono` for this demonstration project. No replacement was made.
+Re-run `cargo audit` periodically, and reconsider if a vulnerability is reported or the project
+moves beyond demonstration use. A replacement would add a dependency and must keep the API's
+timestamp format unchanged.
+
+The result reflects the advisories published when it was run. It is not a source review,
+including of the bundled SQLite C code.
 
 ## Real process restart
 
@@ -113,8 +168,7 @@ and accepted a create request (201).
 
 ## Not executed
 
-- A build with Rust 1.94, the declared minimum. Only 1.101.0 was used.
-- A dependency vulnerability audit (`cargo-audit` is not installed).
+- Rust 1.94 on platforms other than x86_64 Linux.
 - A disk-full commit failure. Failed commits were tested with a blocking reader instead.
 - Abrupt termination (`SIGKILL`, power loss) or a restart during a write. The restart check
   covers data committed before the process was stopped.
@@ -130,8 +184,10 @@ and accepted a create request (201).
 - A title made only of NUL characters is accepted.
 - No test detects a change to the list's ID tie-break order.
 - A very long URI gets an empty 414 response, not the JSON error structure.
+- `chrono` is listed as unmaintained (RUSTSEC-2026-0543). This is a maintenance concern, not a
+  known vulnerability.
 
 ## For human review
 
-- Whether to verify the Rust 1.94 minimum and audit dependencies before wider use.
+- Before wider use, re-run `cargo audit` and reconsider the `chrono` decision.
 - An older server (PID 457415, port 3000) was still running from a previous build.
