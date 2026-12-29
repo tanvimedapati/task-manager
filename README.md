@@ -1,4 +1,4 @@
-# Task Manager API
+# Task Manager
 
 A small single-user REST API for creating, listing, retrieving, updating and deleting tasks,
 built with Rust, Axum, Tokio, SQLite and SQLx. It demonstrates spec-driven development; the
@@ -6,6 +6,12 @@ specification and design documents are in
 [specs/001-task-management-api](specs/001-task-management-api/).
 
 There is no authentication. Run it only where you trust everyone who can reach it.
+
+The application has two parts:
+
+- **Backend**: a Rust REST API storing tasks in SQLite, described below.
+- **Frontend**: a React dashboard to create, filter, edit, complete and delete tasks. See
+  [frontend/README.md](frontend/README.md).
 
 ## Prerequisites
 
