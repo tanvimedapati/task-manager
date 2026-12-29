@@ -119,10 +119,15 @@ their meaning. Write each task's tests first.
 
 ## Phase 6: Persistence and Polish
 
-- [ ] T030 [P] Write `tests/persistence.rs`: reopen the same database file, compare all fields, confirm deleted tasks stay absent and migrations rerun safely (FR-016)
+- [X] T030 [P] Write `tests/persistence.rs`: reopen the same database file, compare all fields, confirm deleted tasks stay absent and migrations rerun safely (FR-016)
 - [ ] T031 [P] Write `README.md`: prerequisites including Rust installation, configuration, run and test commands, link to the HTTP contract
 - [ ] T032 Run `cargo fmt --check`, `cargo clippy --all-targets`, `cargo check` and `cargo test`, and fix findings in `src/` and `tests/`
 - [ ] T033 Run `specs/001-task-management-api/quickstart.md`, including a real process restart, then do a final review of all changes against `.specify/memory/constitution.md` and write a completion report: what was implemented, files changed, commands and tests executed, actual results, anything not executed, known limitations and items needing human review (FR-016)
+  - Required (maintainer): verify a real process restart end to end. T030 only covers reopening within one process.
+    Start the compiled server on a dedicated database (never the local `tasks.db`), create a task over HTTP,
+    stop the whole process with `SIGTERM`, start a new process on the same file, and confirm `GET /tasks/{id}` returns
+    the same `id`, `title`, `description`, `completed`, `created_at` and `updated_at`. Check startup and migration behaviour.
+  - Record the actual commands, results and issues in the completion report. Do not mark T033 done without this check.
 
 **Verify Phase 6**: all commands in T032 are clean and every quickstart step gives its expected
 status.
