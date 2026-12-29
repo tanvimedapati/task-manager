@@ -59,6 +59,18 @@ pub async fn update_task(
     task.map(Json).ok_or(ApiError::NotFound)
 }
 
+/// `DELETE /tasks/{id}`
+pub async fn delete_task(
+    State(pool): State<SqlitePool>,
+    TaskId(id): TaskId,
+) -> Result<StatusCode, ApiError> {
+    if db::delete_task(&pool, id).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
 /// A JSON object body.
 ///
 /// Checked in order: size (413), content type, JSON object, then fields (all 400).

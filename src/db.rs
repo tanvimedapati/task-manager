@@ -114,6 +114,17 @@ pub async fn update_task(
     write_returning(pool, update).await
 }
 
+/// Permanently removes a task. Returns `false` if there was no such task.
+///
+/// Without `RETURNING`, `execute` runs the statement to completion, so a commit error is reported.
+pub async fn delete_task(pool: &SqlitePool, id: i64) -> Result<bool, sqlx::Error> {
+    let result = sqlx::query("DELETE FROM tasks WHERE id = ?")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(result.rows_affected() > 0)
+}
+
 #[cfg(test)]
 mod tests {
     use sqlx::{Connection, SqliteConnection};

@@ -111,9 +111,9 @@ their meaning. Write each task's tests first.
 
 **Independent test**: create a task, delete it, and confirm it cannot be retrieved.
 
-- [ ] T027 [US3] Write failing tests for acceptance scenarios 1 and 2, a bad ID, and a deleted data-model.md `Task.id` not being reused, in `tests/api.rs` (FR-005, FR-006, FR-008, FR-010)
-- [ ] T028 [US3] Implement the delete query, reporting whether a row was removed, in `src/db.rs` (FR-005)
-- [ ] T029 [US3] Implement `DELETE /tasks/{id}` (204 or 404) in `src/routes.rs` and register it in `src/lib.rs` (FR-005, FR-006)
+- [X] T027 [US3] Write failing tests for acceptance scenarios 1 and 2, a bad ID, and a deleted data-model.md `Task.id` not being reused, in `tests/api.rs` (FR-005, FR-006, FR-008, FR-010)
+- [X] T028 [US3] Implement the delete query, reporting whether a row was removed, in `src/db.rs` (FR-005)
+- [X] T029 [US3] Implement `DELETE /tasks/{id}` (204 or 404) in `src/routes.rs` and register it in `src/lib.rs` (FR-005, FR-006)
 
 **Verify Phase 5**: `cargo check` and `cargo test` pass for all three stories.
 

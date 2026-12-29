@@ -17,7 +17,9 @@ pub fn router(pool: SqlitePool) -> Router {
         .route("/tasks", get(routes::list_tasks).post(routes::create_task))
         .route(
             "/tasks/{id}",
-            get(routes::get_task).put(routes::update_task),
+            get(routes::get_task)
+                .put(routes::update_task)
+                .delete(routes::delete_task),
         );
     with_fallbacks(routes).with_state(pool)
 }

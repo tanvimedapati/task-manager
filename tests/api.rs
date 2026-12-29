@@ -625,6 +625,102 @@ async fn a_failed_update_commit_is_500_and_changes_nothing() {
     assert_eq!(app.list().await, json!([task]));
 }
 
+// User Story 3: delete a task
+
+/// Asserts a 204 with no body.
+async fn assert_deleted(app: &TestApp, uri: &str) {
+    let (status, _, body) = raw(app, "DELETE", uri).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{uri}");
+    assert!(body.is_empty(), "{uri}");
+}
+
+#[tokio::test]
+async fn deleting_a_task_removes_only_that_task() {
+    let app = test_app().await;
+    let (_, task) = app.create(json!({ "title": "a" })).await;
+    let (_, other) = app.create(json!({ "title": "b" })).await;
+    let uri = format!("/tasks/{}", task["id"]);
+
+    assert_deleted(&app, &uri).await;
+
+    let (status, body) = app.request("GET", &uri).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body, json!({ "error": "not found" }));
+    assert_eq!(app.list().await, json!([other]));
+    let (status, _) = app.update(&task, json!({ "completed": true })).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn deleting_a_missing_or_already_deleted_task_is_404() {
+    let app = test_app().await;
+    let (_, task) = app.create(json!({ "title": "a" })).await;
+    let (_, other) = app.create(json!({ "title": "b" })).await;
+    let uri = format!("/tasks/{}", task["id"]);
+    assert_deleted(&app, &uri).await;
+
+    for uri in [uri.as_str(), "/tasks/99", "/tasks/9223372036854775807"] {
+        let (status, body) = app.request("DELETE", uri).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{uri}");
+        assert_eq!(body, json!({ "error": "not found" }));
+    }
+    assert_eq!(app.list().await, json!([other]));
+}
+
+#[tokio::test]
+async fn deleting_with_an_invalid_id_is_400_and_deletes_nothing() {
+    let app = test_app().await;
+    let (_, task) = app.create(json!({ "title": "a" })).await;
+
+    for id in ["0", "-1", "+1", "1.0", "abc", "9223372036854775808"] {
+        let (status, body) = app.request("DELETE", &format!("/tasks/{id}")).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{id}");
+        assert!(error_message(&body).contains("task ID"), "{body}");
+    }
+    assert_eq!(app.list().await, json!([task]));
+}
+
+#[tokio::test]
+async fn a_deleted_id_is_not_reused() {
+    let app = test_app().await;
+    let (_, task) = app.create(json!({ "title": "a" })).await;
+    assert_deleted(&app, &format!("/tasks/{}", task["id"])).await;
+
+    let (_, next) = app.create(json!({ "title": "b" })).await;
+
+    assert!(next["id"].as_i64().unwrap() > task["id"].as_i64().unwrap());
+}
+
+#[tokio::test]
+async fn a_database_failure_during_delete_is_500() {
+    let app = test_app().await;
+    app.pool.close().await;
+
+    let (status, body) = app.request("DELETE", "/tasks/1").await;
+
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(body, json!({ "error": "internal server error" }));
+}
+
+/// Takes about five seconds, the busy timeout.
+#[tokio::test]
+async fn a_failed_delete_commit_is_500_and_keeps_the_task() {
+    let app = test_app().await;
+    let (_, task) = app.create(json!({ "title": "a" })).await;
+    let mut reader = SqliteConnection::connect(&app.url).await.unwrap();
+    sqlx::raw_sql("BEGIN; SELECT count(*) FROM tasks")
+        .execute(&mut reader)
+        .await
+        .unwrap();
+
+    let (status, body) = app.request("DELETE", "/tasks/1").await;
+
+    sqlx::raw_sql("COMMIT").execute(&mut reader).await.unwrap();
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "{body}");
+    assert_eq!(body, json!({ "error": "internal server error" }));
+    assert_eq!(app.list().await, json!([task]));
+}
+
 // Error responses from the router
 
 /// Code review L3: checked on the registered application routes.
