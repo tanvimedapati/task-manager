@@ -26,7 +26,7 @@ Numbering is separate from Feature 001. Tests live beside the code they cover.
 - [X] T011 Styles in `frontend/src/styles.css` (FR-011, FR-012)
 - [X] T012 [P] `frontend/README.md` and root `README.md`
 - [X] T013 Type check, tests, build, backend tests, live check of all operations through the proxy
-- [ ] T014 Visual and responsive check in a real browser (FR-011, FR-012, SC-004)
+- [X] T014 Visual and responsive check in a real browser (FR-011, FR-012): done by the maintainer at desktop width and an emulated iPhone 16 Pro Max viewport. The 360 px width (SC-004) was not checked
 - [X] T015 Completion report with constitution review
 
 ## Dependencies
